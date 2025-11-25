@@ -1,0 +1,232 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>IHM — Sistema de Filtragem de Água (Funcional)</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="app" role="application" aria-label="IHM sistema de filtragem de água">
+<header>
+  <div class="brand">
+    <div class="logo" aria-hidden="true">H₂O</div>
+    <div>
+      <h1>Arché — Painel de Operação (Funcional)</h1>
+      <div class="small">Sistema: Reaproveitamento & Filtragem | Unidade: Demo Simulada</div>
+    </div>
+  </div>
+  <div class="status" aria-live="polite">
+    <div style="text-align:right">
+      <div class="small">Status geral</div>
+      <div style="display:flex;align-items:center;gap:8px">
+        <div class="dot" id="netdot" title="Conexão"></div>
+        <div id="nettext">Online</div>
+      </div>
+    </div>
+    <div style="text-align:right">
+      <div class="small">Nível</div>
+      <div id="levelSummary">—</div>
+    </div>
+    <div style="text-align:right">
+      <div class="small">Última leitura</div>
+      <div id="lastRead">—</div>
+    </div>
+  </div>
+</header>
+
+<main class="left">
+  <!-- Entrada / Sensores -->
+  <section class="panel">
+    <strong>Entrada / Fonte & Sensores</strong>
+    <div style="display:flex;gap:12px;margin-top:8px;align-items:center">
+      <div style="flex:1">
+        <label for="waterType">Tipo de água recebida</label>
+        <select id="waterType" aria-label="Tipo de água">
+          <option value="rain">Água de Chuva</option>
+          <option value="seawater">Água Salgada</option>
+          <option value="waste">Água de Dejetos</option>
+        </select>
+        <div style="margin-top:8px;font-size:13px;display:flex;align-items:center;gap:8px">
+          <input type="checkbox" id="autoIdentify" checked />
+          <label for="autoIdentify" style="margin:0;color:#bcd">Identificação automática do tipo pela leitura dos sensores</label>
+        </div>
+      </div>
+      <div style="width:180px">
+        <label for="inflow">Vazão de entrada (L/h)</label>
+        <input id="inflow" type="range" min="50" max="2000" value="450">
+      </div>
+      <div style="width:120px">
+        <label for="densitySensor">Densidade</label>
+        <div id="densitySensor">— g/mL</div>
+      </div>
+    </div>
+    <div style="display:flex;gap:12px;margin-top:12px;flex-wrap:wrap">
+      <div style="flex:1">
+        <label>Sensor de Salinidade (simulado)</label>
+        <div id="salinityVal" class="card" style="padding:10px">— PSU</div>
+      </div>
+      <div style="flex:1">
+        <label>Sensor de Condutividade / TDS</label>
+        <div id="tdsVal" class="card" style="padding:10px">— ppm</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Cards com leituras -->
+  <section class="cards" aria-label="Leituras dos sensores">
+    <div class="card" id="card-ph">
+      <div class="label">pH</div>
+      <div class="value" id="phVal">--</div>
+      <div class="small">Faixa ideal: 6.5 – 8.5</div>
+    </div>
+    <div class="card" id="card-turb">
+      <div class="label">Turbidez (NTU)</div>
+      <div class="value" id="turbVal">--</div>
+      <div class="small">Alvo: &lt; 1 NTU</div>
+    </div>
+    <div class="card" id="card-level">
+      <div class="label">Nível do Reservatório</div>
+      <div class="value" id="levelVal">--</div>
+      <div class="small">Capacidade: 10.000 L</div>
+    </div>
+    <div class="card" id="card-flow">
+      <div class="label">Vazão atual</div>
+      <div class="value" id="flowVal">— L/h</div>
+      <div class="small">Temperatura</div>
+      <div id="tempVal" class="small">— °C</div>
+    </div>
+  </section>
+
+  <!-- Controles -->
+  <section class="panel controls" aria-label="Controles do sistema">
+    <div style="display:flex;justify-content:space-between;align-items:center">
+      <strong>Atuadores & Tratamento</strong>
+      <div class="small">Modo: <span id="modeLabel">Automático</span></div>
+    </div>
+    <div style="display:flex;gap:12px;margin-top:10px;flex-wrap:wrap">
+      <div class="control">
+        <div class="label">Bomba de Recalque</div>
+        <div style="display:flex;gap:8px;align-items:center;margin-top:8px">
+          <button class="btn" id="pumpToggle">LIGAR</button>
+          <button class="btn ghost" id="pumpAuto">FORÇAR ON</button>
+        </div>
+        <div class="small" style="margin-top:8px">Estado: <span id="pumpState">Desligada</span></div>
+      </div>
+      <div class="control">
+        <div class="label">Válvula de Entrada</div>
+        <div style="display:flex;gap:8px;align-items:center;margin-top:8px">
+          <button class="btn" id="valveOpen">ABRIR</button>
+          <button class="btn ghost" id="valveClose">FECHAR</button>
+        </div>
+        <div class="small" style="margin-top:8px">Estado: <span id="valveState">Fechada</span></div>
+      </div>
+      <div class="control">
+        <div class="label">Modo Manual / Automático</div>
+        <div class="toggle" style="margin-top:8px">
+          <input type="checkbox" id="modeToggle" aria-label="Alternar modo manual automático" checked>
+          <div class="small" id="modeSub">Controle automático ativo</div>
+        </div>
+      </div>
+      <div class="control" style="flex:1">
+        <div class="label">Ações Rápidas / Etapas</div>
+        <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap">
+          <button class="btn ghost" id="startTreatment">Iniciar Tratamento</button>
+          <button class="btn ghost" id="stopTreatment">Parar Tratamento</button>
+          <button class="btn" id="ackAlarms">Reconhecer Alarmes</button>
+        </div>
+        <div class="small" style="margin-top:8px" id="lastAction">Última ação: —</div>
+      </div>
+    </div>
+    <div style="margin-top:12px">
+      <label>Sequência de tratamento</label>
+      <div id="treatmentSteps"></div>
+    </div>
+  </section>
+
+  <!-- Fluxograma -->
+  <section class="panel" aria-label="Fluxograma do Tratamento">
+    <strong>Fluxograma do Processo de Tratamento (por tipo)</strong>
+    <div id="flowchart" style="display:flex;gap:12px;margin-top:12px;flex-wrap:wrap">
+      <div class="flow-col" id="flow-salgada">
+        <div style="font-weight:700;margin-bottom:8px;color:var(--text)">Água Salgada</div>
+        <ol id="flowlist-salgada"></ol>
+        <div class="small" style="margin-top:8px;color:#9fb">Notas: RO reduz drasticamente TDS; pré-filtragem protege membranas.</div>
+      </div>
+      <div class="flow-col" id="flow-chuva">
+        <div style="font-weight:700;margin-bottom:8px;color:var(--text)">Água de Chuva</div>
+        <ol id="flowlist-chuva"></ol>
+        <div class="small" style="margin-top:8px;color:#9fb">Notas: chuva tem baixo TDS; priorizar remoção de partículas e desinfecção.</div>
+      </div>
+      <div class="flow-col" id="flow-dejetos">
+        <div style="font-weight:700;margin-bottom:8px;color:var(--text)">Água de Dejetos</div>
+        <ol id="flowlist-dejetos"></ol>
+        <div class="small" style="margin-top:8px;color:#9fb">Notas: dejetos exigem etapas físicas e químicas; garantir tempos e remoção de matéria orgânica.</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Gráfico -->
+  <section class="panel" aria-label="Gráfico de histórico">
+    <div style="display:flex;justify-content:space-between;align-items:center">
+      <strong>Últimas leituras (simuladas)</strong>
+      <div class="small">Atualiza automático</div>
+    </div>
+    <canvas id="chart"></canvas>
+  </section>
+
+  <!-- Logs -->
+  <section class="panel" aria-label="Logs e manutenção">
+    <div style="display:flex;justify-content:space-between;align-items:center">
+      <strong>Manutenção / Logs</strong>
+      <div class="small">Registro breve</div>
+    </div>
+    <div style="margin-top:8px">
+      <textarea id="logNote" placeholder="Registrar intervenção (ex: troca de cartucho) ..."></textarea>
+      <div style="display:flex;gap:8px;margin-top:8px">
+        <button class="btn" id="saveLog">Salvar</button>
+        <button class="btn ghost" id="clearLogs">Limpar logs</button>
+      </div>
+    </div>
+    <div id="logList"></div>
+  </section>
+</main>
+
+<aside class="right">
+  <div class="panel">
+    <strong>Painel de Alarmes</strong>
+    <div class="small">Problemas ativos e recomendações</div>
+    <div class="alarms" id="alarms"></div>
+  </div>
+  <div class="panel">
+    <strong>Indicadores rápidos</strong>
+    <div style="display:flex;flex-direction:column;gap:8px;margin-top:8px">
+      <div class="small">Salinidade</div>
+      <div id="salQuick" style="font-weight:700">— PSU</div>
+      <div class="small">Densidade</div>
+      <div id="densQuick" style="font-weight:700">— g/mL</div>
+    </div>
+  </div>
+  <div class="panel">
+    <strong>Checklist de operação</strong>
+    <ul>
+      <li>Verificar pré-filtros</li>
+      <li>Monitorar turbidez</li>
+      <li>Checar bombas e válvulas</li>
+      <li>Registrar intervenções</li>
+    </ul>
+  </div>
+  <div class="panel">
+    <strong>Logs rápidos</strong>
+    <div class="log-output" id="quickLog">Nenhuma ação ainda.</div>
+  </div>
+</aside>
+
+<footer>
+  <div class="small">Protótipo IHM — FiltraFlow • Dados simulados para demonstração • Integração real: MQTT/Modbus/HTTP via API</div>
+</footer>
+</div>
+
+<script src="script.js"></script>
+</body>
+</html>
